@@ -107,7 +107,7 @@ Note: Databento's `end` parameter is exclusive, so the last trading day included
 pytest -v
 ```
 
-30 tests: 21 synthetic (run without data via `tmp_path` fixtures) + 9 real-data (skipped when Parquet data is absent).
+36 tests: 27 synthetic (run without data via `tmp_path` fixtures) + 9 real-data (skipped when Parquet data is absent).
 
 ## Downstream usage
 

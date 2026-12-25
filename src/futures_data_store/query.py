@@ -133,13 +133,18 @@ def to_arrays(df: pd.DataFrame) -> dict[str, np.ndarray]:
     """
     arrays: dict[str, np.ndarray] = {}
 
-    # Timestamps as int64 nanoseconds since epoch (UTC)
-    # pandas stores as datetime64[us], so raw int64 is microseconds; multiply by 1000
+    # Normalize to UTC; timestamps without a timezone are taken as UTC
     ts = df["ts"]
-    if ts.dt.tz is not None:
-        ts = ts.dt.tz_convert("UTC")
-    us_values = ts.astype("int64").to_numpy()
-    arrays["ts_ns"] = np.ascontiguousarray(us_values * 1000)
+    if ts.dt.tz is None:
+        ts_utc = ts.dt.tz_localize("UTC")
+    else:
+        ts_utc = ts.dt.tz_convert("UTC")
+
+    # Timestamps as int64 nanoseconds since epoch (UTC).
+    # Convert the unit explicitly: pandas may store s, ms, us or ns.
+    # copy=True keeps the array writable (pandas 3 can return read-only views).
+    ts_ns = ts_utc.dt.tz_localize(None).dt.as_unit("ns")
+    arrays["ts_ns"] = np.ascontiguousarray(ts_ns.to_numpy(copy=True).view(np.int64))
 
     # Price + volume as float64
     for col in ("open", "high", "low", "close", "volume"):
@@ -151,13 +156,13 @@ def to_arrays(df: pd.DataFrame) -> dict[str, np.ndarray]:
     )
 
     # Session date: CME convention, bars at or after 18:00 ET belong to next day
-    ts_et = df["ts"].dt.tz_convert("America/New_York")
-    session_dates = ts_et.apply(
-        lambda t: (t + pd.Timedelta(hours=6)).date()
-    )
+    # (adding 6 hours moves 18:00 ET to midnight, so the calendar date is the session)
+    shifted = ts_utc.dt.tz_convert("America/New_York") + pd.Timedelta(hours=6)
+    # Drop the timezone so year, month and day do not each redo the ET conversion
+    shifted = shifted.dt.tz_localize(None)
+    session_dates = shifted.dt.year * 10000 + shifted.dt.month * 100 + shifted.dt.day
     arrays["session_date"] = np.ascontiguousarray(
-        session_dates.apply(lambda d: d.year * 10000 + d.month * 100 + d.day)
-        .to_numpy(dtype=np.int32)
+        session_dates.to_numpy(dtype=np.int32, copy=True)
     )
 
     return arrays

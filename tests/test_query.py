@@ -111,6 +111,48 @@ def test_to_arrays_values_match_synthetic(synthetic_data):
     np.testing.assert_array_equal(arrays["close"], df["close"].to_numpy())
 
 
+def _bars_at(ts):
+    """Build a minimal bars DataFrame around a timestamp Series."""
+    n = len(ts)
+    return pd.DataFrame({
+        "ts": ts,
+        "open": [1.0] * n,
+        "high": [1.0] * n,
+        "low": [1.0] * n,
+        "close": [1.0] * n,
+        "volume": [1] * n,
+        "instrument_id": [1] * n,
+    })
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+def test_to_arrays_ts_ns_any_unit(unit):
+    """ts_ns must be nanoseconds whatever unit pandas stores."""
+    ts = pd.Series(pd.to_datetime(["2023-10-03 13:30"], utc=True)).dt.as_unit(unit)
+    assert ts.dt.unit == unit
+    arrays = to_arrays(_bars_at(ts))
+    assert arrays["ts_ns"].dtype == np.int64
+    assert arrays["ts_ns"][0] == 1_696_339_800_000_000_000
+
+
+def test_to_arrays_naive_ts_is_utc():
+    """Timestamps without a timezone are treated as UTC."""
+    ts = pd.Series(pd.to_datetime(["2023-10-03 13:30"]))
+    assert ts.dt.tz is None
+    arrays = to_arrays(_bars_at(ts))
+    assert arrays["ts_ns"][0] == 1_696_339_800_000_000_000
+    assert arrays["session_date"][0] == 20231003
+
+
+def test_to_arrays_session_date_boundary():
+    """17:59 ET belongs to the current session, 18:00 ET to the next one."""
+    ts_et = pd.to_datetime(["2023-10-03 17:59", "2023-10-03 18:00"])
+    ts = pd.Series(ts_et.tz_localize("America/New_York").tz_convert("UTC"))
+    arrays = to_arrays(_bars_at(ts))
+    assert arrays["session_date"].dtype == np.int32
+    assert arrays["session_date"].tolist() == [20231003, 20231004]
+
+
 def test_nq_synthetic(synthetic_data):
     """NQ should return bars from synthetic data."""
     df = get_bars("NQ", "2023-10-03", "2023-10-03", session="rth", data_dir=synthetic_data)
