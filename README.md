@@ -87,10 +87,10 @@ python -m futures_data_store.quality
 
 | Symbol | Symbology | Range | Rows |
 |--------|-----------|-------|------|
-| ES | `ES.v.0` (volume roll) | 2019-01-01 to 2024-12-30 | 2,114,000 |
-| NQ | `NQ.v.0` (volume roll) | 2019-01-01 to 2024-12-30 | 2,114,015 |
+| ES | `ES.v.0` (volume roll) | 2019-01-01 to 2026-12-30 | 2,821,346 |
+| NQ | `NQ.v.0` (volume roll) | 2019-01-01 to 2026-12-30 | 2,821,267 |
 
-Note: Databento's `end` parameter is exclusive, so the last trading day included is 2024-12-30.
+Note: Databento's `end` parameter is exclusive, so the last trading day included is 2026-12-30.
 
 ## Sessions
 
