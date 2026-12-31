@@ -108,6 +108,9 @@ def get_bars(
     df = con.execute(query, params).fetchdf()
     con.close()
 
+    # Guarantee the UTC label whatever the DuckDB and pandas versions return
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+
     logger.info(
         "get_bars(%s, %s, %s, %s): %d rows",
         symbol, start, end, session, len(df),

@@ -101,6 +101,8 @@ def test_full_days_majority():
 
 @has_real_data
 def test_rolls_detected():
-    """ES data must have quarterly contract rolls."""
+    """ES data for 2019 to 2024 must have quarterly contract rolls."""
     report = run_quality_check("ES")
-    assert len(report.rolls) == 24, f"Expected 24 rolls (6 years * 4/year), got {len(report.rolls)}"
+    # Later years are still being downloaded, so only count the complete range
+    rolls = [r for r in report.rolls if r["date"] < "2025-01-01"]
+    assert len(rolls) == 24, f"Expected 24 rolls (6 years * 4/year), got {len(rolls)}"

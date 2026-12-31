@@ -45,6 +45,13 @@ def test_tz_determinism_synthetic(synthetic_data):
     assert df["ts"].iloc[0].minute == 30
 
 
+def test_ts_dtype_is_utc_synthetic(synthetic_data):
+    """ts must be datetime64[<unit>, UTC], not naive or object dtype."""
+    df = get_bars("ES", "2023-10-03", "2023-10-03", session="rth", data_dir=synthetic_data)
+    assert isinstance(df["ts"].dtype, pd.DatetimeTZDtype)
+    assert str(df["ts"].dtype).endswith(", UTC]")
+
+
 def test_globex_includes_rth_synthetic(synthetic_data):
     """Globex session must return at least as many bars as RTH."""
     rth = get_bars("ES", "2023-10-03", "2023-10-03", session="rth", data_dir=synthetic_data)

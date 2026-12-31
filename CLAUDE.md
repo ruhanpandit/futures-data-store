@@ -37,7 +37,7 @@ Databento API  -->  download.py  -->  data/raw/*.dbn.zst
 
 - **paths.py**: Centralized data directory resolution. Resolution order: explicit argument, EDGE_LAB_DATA_DIR env var, repo-relative fallback. Symbol validation against allowlist.
 - **download.py**: Pulls 1-min OHLCV bars from GLBX.MDP3 using volume-roll symbology (`ES.v.0`, `NQ.v.0`). Streams to disk to keep memory flat.
-- **normalize.py**: Converts raw Databento files to Parquet partitioned by symbol and year. Keeps instrument_id for contract roll tracking. Timestamps stored in UTC.
+- **normalize.py**: Converts raw Databento files to Parquet partitioned by symbol and year. Keeps instrument_id for contract roll tracking. Timestamps stored in UTC. Merges into existing year files: one row per ts, newer download wins (`downloaded_at_ns`, from the raw file's modified time).
 - **query.py**: `get_bars(symbol, start, end, session="rth"|"globex")` returns a DataFrame with UTC timestamps. `to_arrays()` returns C-contiguous arrays (ts_ns int64, OHLCV float64, instrument_id int64, session_date int32) for the C++ engine.
 - **quality.py**: Data-quality checks (duplicate timestamps, physical-order verification, gaps, half-day detection, contract roll reporting). RTH gaps are anomalies; overnight gaps can be normal.
 

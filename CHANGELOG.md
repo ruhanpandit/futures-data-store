@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.2 (2026-12-31)
+
+1. **Fixed: normalize overwrote stored bars**: every raw file wrote to `year=YYYY/bars.parquet`, replacing what was there.
+   - Symptom: a second download covering the same year silently deleted the bars from the first one.
+   - Fix: new bars are merged with the existing year file, with one row per timestamp, sorted by `ts`. `instrument_id` is kept. Normalizing the same raw files again gives byte-identical Parquet.
+   - When two downloads disagree on a minute, the newer download wins (Databento can correct data) and a warning logs how many bars differed.
+   - New Parquet column `downloaded_at_ns` (int64) records which download each row came from, so processing order does not matter. It is the raw file's modified time, so preserve that time when copying raw files. Older Parquet files without the column still work and count as the oldest. `get_bars()` output does not change.
+
+2. **Defensive: UTC label in `get_bars()`**: `ts` now goes through `pd.to_datetime(..., utc=True)` after the query. The new dtype test already passed without this change, so no bug was reproduced. Tested with Python 3.11.9, duckdb 1.5.6, pandas 3.0.6, pyarrow 26.0.0, numpy 2.4.6.
+
+3. **Tests**:
+   - Added merge tests that need no `.dbn` files, and a UTC dtype test.
+   - The `has_real_data` skip marker now respects `EDGE_LAB_DATA_DIR`.
+   - `test_rolls_detected` now counts rolls in 2019 to 2024 only. It expected exactly 24 rolls in all stored data, so it failed once 2026 bars were added.
+
 ## v0.2.1 (2026-12-25)
 
 Patch release for `to_arrays()`. Output for `get_bars()` DataFrames is unchanged.

@@ -14,7 +14,7 @@ Databento API  -->  download.py  -->  data/raw/*.dbn.zst
 |--------|---------------|
 | `paths.py` | Data directory resolution (argument > `EDGE_LAB_DATA_DIR` env var > repo-relative fallback). |
 | `download.py` | Pull 1-min OHLCV bars from GLBX.MDP3 using volume-roll symbology (`ES.v.0`, `NQ.v.0`). Streams to disk. |
-| `normalize.py` | Convert raw `.dbn.zst` to Parquet partitioned by symbol and year. Timestamps stored in UTC. Keeps `instrument_id` for roll tracking. |
+| `normalize.py` | Convert raw `.dbn.zst` to Parquet partitioned by symbol and year. Timestamps stored in UTC. Keeps `instrument_id` for roll tracking. Merges with existing year files; the newer download wins conflicts. |
 | `query.py` | `get_bars(symbol, start, end, session)` returns a UTC DataFrame. `to_arrays()` returns C-contiguous arrays for the C++ engine. |
 | `quality.py` | Data-quality checks: duplicates, physical-order verification, gaps, half-day detection, contract roll reporting. |
 
@@ -107,7 +107,7 @@ Note: Databento's `end` parameter is exclusive, so the last trading day included
 pytest -v
 ```
 
-36 tests: 27 synthetic (run without data via `tmp_path` fixtures) + 9 real-data (skipped when Parquet data is absent).
+44 tests: 33 synthetic (run without data via `tmp_path` fixtures) + 11 real-data (skipped when Parquet data is absent).
 
 ## Downstream usage
 

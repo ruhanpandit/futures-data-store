@@ -12,8 +12,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-# Skip marker for tests that need real downloaded data
-DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
+from futures_data_store.paths import resolve_data_dir
+
+# Skip marker for tests that need real downloaded data.
+# Looks where the package looks, so EDGE_LAB_DATA_DIR is respected.
+DATA_DIR = resolve_data_dir("processed")
 has_real_data = pytest.mark.skipif(
     not DATA_DIR.exists() or not any(DATA_DIR.glob("**/*.parquet")),
     reason="Real Parquet data not available (run normalize first)",
